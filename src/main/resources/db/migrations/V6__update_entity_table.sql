@@ -1,0 +1,9 @@
+-- V2__Add_authentication_columns.sql
+ALTER TABLE parents ADD COLUMN username VARCHAR(50) UNIQUE;
+ALTER TABLE parents ADD COLUMN password VARCHAR(255);
+
+ALTER TABLE doctors ADD COLUMN username VARCHAR(50) UNIQUE;
+ALTER TABLE doctors ADD COLUMN password VARCHAR(255);
+
+ALTER TABLE clinics ADD COLUMN username VARCHAR(50) UNIQUE;
+ALTER TABLE clinics ADD COLUMN password VARCHAR(255);
