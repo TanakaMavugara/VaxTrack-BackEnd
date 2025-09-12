@@ -51,12 +51,25 @@ public class DoctorController {
 
     // Get a single doctor (clinic-scoped)
     @GetMapping("/{id}")
-    public Mono<DoctorResponse> getDoctor(@PathVariable Long id) {
+    public Mono<DoctorResponse> getDoctor(@PathVariable String id) {
+        // Remove trailing 'L' or 'l' if present
+        if (id.endsWith("L") || id.endsWith("l")) {
+            id = id.substring(0, id.length() - 1);
+        }
+
+        Long doctorId;
+        try {
+            doctorId = Long.parseLong(id);
+        } catch (NumberFormatException e) {
+            return Mono.error(new IllegalArgumentException("Invalid doctor ID: " + id));
+        }
+
         return ReactiveSecurityContextHolder.getContext()
                 .map(ctx -> ctx.getAuthentication().getName())
                 .flatMap(username -> clinicRepository.findByUsername(username))
-                .flatMap(clinic -> service.getDoctor(id, clinic.getId()));
+                .flatMap(clinic -> service.getDoctor(doctorId, clinic.getId()));
     }
+
 
     // Get all doctors (clinic-scoped)
     @GetMapping

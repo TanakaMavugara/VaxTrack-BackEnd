@@ -4,12 +4,18 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// LoginResponse.java
 @Data
-@NoArgsConstructor
 @AllArgsConstructor
+@NoArgsConstructor
 public class LoginResponse {
-    private String token;
-    private String role; // PARENT, DOCTOR, CLINIC
-}
+    private String accessToken;
+    private String refreshToken;
+    private String role;
+    private String message;
 
+    // Convenience constructor for error cases
+    public LoginResponse(String message, String tokenOrNull) {
+        this.message = message;
+        this.accessToken = tokenOrNull;
+    }
+}

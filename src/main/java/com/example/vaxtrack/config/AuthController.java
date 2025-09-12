@@ -21,6 +21,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -114,19 +116,44 @@ public class AuthController {
                 .switchIfEmpty(clinicRepository.findByUsername(request.getUsername())
                         .flatMap(clinic -> checkPasswordAndGenerateToken(
                                 clinic.getUsername(), clinic.getPassword(), request.getPassword(), "CLINIC")))
-                .map(ResponseEntity::ok)  // ✅ success case → 200 OK
+                .map(ResponseEntity::ok)
                 .switchIfEmpty(Mono.just(ResponseEntity
                         .status(HttpStatus.UNAUTHORIZED)
-                        .body(new LoginResponse("Invalid username or password", null)))); // ✅ graceful fail
+                        .body(new LoginResponse("Invalid username or password", null))));
     }
 
     private Mono<LoginResponse> checkPasswordAndGenerateToken(
             String username, String storedPassword, String rawPassword, String role) {
 
         if (passwordEncoder.matches(rawPassword, storedPassword)) {
-            String token = jwtService.generateToken(username, role);
-            return Mono.just(new LoginResponse(token, role));
+            String accessToken = jwtService.generateAccessToken(username, role);
+            String refreshToken = jwtService.generateRefreshToken(username);
+            return Mono.just(new LoginResponse(accessToken, refreshToken, role, "Login successful"));
         }
-        return Mono.empty(); // Wrong password → handled gracefully
+        return Mono.empty();
+    }
+
+    // -------------------------------
+    // 5️⃣ Refresh Token
+    // -------------------------------
+    @PostMapping("/refresh")
+    public Mono<ResponseEntity<LoginResponse>> refresh(@RequestBody Map<String, String> request) {
+        String refreshToken = request.get("refreshToken");
+
+        try {
+            String username = jwtService.extractUsername(refreshToken);
+            if (jwtService.isTokenValid(refreshToken, username)) {
+                String newAccessToken = jwtService.generateAccessToken(username, jwtService.extractRole(refreshToken));
+                return Mono.just(ResponseEntity.ok(
+                        new LoginResponse(newAccessToken, refreshToken, jwtService.extractRole(refreshToken), "Token refreshed")
+                ));
+            } else {
+                return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(new LoginResponse("Refresh token expired. Please login again.", null)));
+            }
+        } catch (Exception e) {
+            return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new LoginResponse("Invalid refresh token", null)));
+        }
     }
 }

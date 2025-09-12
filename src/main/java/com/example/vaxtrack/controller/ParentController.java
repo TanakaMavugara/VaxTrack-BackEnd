@@ -39,9 +39,22 @@ public class ParentController {
     }
 
     @GetMapping("/{id}")
-    public Mono<Parent> getParent(@PathVariable Long id) {
-        return service.getParent(id);
+    public Mono<Parent> getParent(@PathVariable String id) {
+        // Remove trailing 'L' or 'l' if present
+        if (id.endsWith("L") || id.endsWith("l")) {
+            id = id.substring(0, id.length() - 1);
+        }
+
+        Long parentId;
+        try {
+            parentId = Long.parseLong(id);
+        } catch (NumberFormatException e) {
+            return Mono.error(new IllegalArgumentException("Invalid parent ID: " + id));
+        }
+
+        return service.getParent(parentId);
     }
+
 
     @GetMapping
     public Flux<Parent> getAllParents() {
